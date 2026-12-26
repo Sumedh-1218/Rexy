@@ -1,0 +1,5 @@
+date,category,amount,account,cashflow_tag,notes
+2026-01-03,Salary,85000.00,Bank,income,Monthly
+2026-01-04,Rent,-18000.00,Bank,fixed,Rent
+2026-01-07,Food,-1450.00,Card,variable,Restaurant
+2026-01-08,Transport,-320.00,UPI,variable,Metro

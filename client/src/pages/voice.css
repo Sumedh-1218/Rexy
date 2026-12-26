@@ -1,0 +1,20 @@
+.voicebox{display:grid;width:100%;min-width:0;gap:13px;padding:16px;border-radius:16px;background:var(--wash);border:1px solid var(--edge);font-size:13px}
+.voicebox header,.voicebox .check{display:flex;align-items:center;gap:8px}
+.voicebox header svg,.voicebox header span,.voicebox output{color:var(--accent)}
+.voicebox header strong{font-size:16px}
+.voicebox header span{margin-left:auto;font-size:12px}
+.voicebox label{display:grid;gap:6px;min-width:0;font-weight:500}
+.voicebox .check{line-height:1.5;align-items:baseline}
+.voicebox select,.voicebox textarea{width:100%;min-width:0;padding:8px;background:var(--bg-2);border:1px solid var(--edge);border-radius:9px}
+.voice-row{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.voicebox input{accent-color:var(--accent);min-width:0;max-width:100%}
+.voicebox input[type=file]{display:block;margin:10px 0}
+.voicebox p,.settings .voicebox details p{margin:0;font-size:12px;line-height:1.5}
+.voicebox details summary{cursor:pointer;font-weight:600}
+.voicebox details[open] summary,.voicebox details button{margin-bottom:8px}
+.voicebox details label{margin:10px 0}
+.voicebox hr{border-color:var(--edge)}
+.voicebox output:empty{display:none}
+.voicebox .late{color:var(--negative)}
+.transcript .words{font-size:clamp(16px,1.6vw,24px);letter-spacing:-.02em;max-width:100%;padding:0 10px}
+.transcript .voice-note{max-width:100%;overflow-wrap:anywhere;color:var(--accent);font-size:12px}
