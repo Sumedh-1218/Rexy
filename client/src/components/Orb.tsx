@@ -1,6 +1,7 @@
 import {Component, useEffect, useMemo, useRef, useState, type ReactNode} from 'react'
 import {Canvas, useFrame, useThree} from '@react-three/fiber'
 import * as THREE from 'three'
+import {Molten} from './Molten'
 import {Liquid} from './liquid'
 import {agents,type states} from '../lib/data'
 
@@ -22,10 +23,9 @@ function Engine({state,theme,audioAmplitude=0,activeAgents=[],still}:OrbProps & 
   const spin=useRef({halo:0,particles:0})
   const fps=useRef({frames:0,seconds:0,quality:1})
   const invalidate=useThree(s=>s.invalidate)
-  const dark=theme==='dark'
   const agent=agents.find(a=>activeAgents.includes(a.name))
   const accent=state==='permission_gate'?'#ff9e2c':state==='offline'?'#b196ff':
-    state==='routing'&&agent?agent.color:dark?'#36edff':'#933aff'
+    state==='routing'&&agent?agent.color:'#933aff'
   const dots=useMemo(()=>{
     const data=new Float32Array(840*3)
     for(let i=0;i<840;i++){
@@ -43,7 +43,6 @@ function Engine({state,theme,audioAmplitude=0,activeAgents=[],still}:OrbProps & 
     const smooth=(a:number,b:number)=>still?b:THREE.MathUtils.damp(a,b,6,d)
     const u=material.uniforms
     u.time.value=t
-    u.night.value=smooth(u.night.value,dark?1:0)
     u.energy.value=smooth(u.energy.value,level)
     const target=1.05+.033*Math.sin(Math.PI*t/2)+(state==='listening'?.084:state==='speaking'?.13*level:0)
     group.current.scale.setScalar(smooth(group.current.scale.x,target))
@@ -61,7 +60,7 @@ function Engine({state,theme,audioAmplitude=0,activeAgents=[],still}:OrbProps & 
       perf.quality=rate<35?.36:rate>53?1:perf.quality
       perf.frames=perf.seconds=0
     }
-    particles.current.geometry.setDrawRange(0,Math.floor((state==='thinking'?840:dark?315:155)*(still?.4:perf.quality)))
+    particles.current.geometry.setDrawRange(0,Math.floor((state==='thinking'?840:285)*(still?.4:perf.quality)))
   })
   return <>
     <group ref={group}><mesh>
@@ -69,16 +68,16 @@ function Engine({state,theme,audioAmplitude=0,activeAgents=[],still}:OrbProps & 
       <primitive object={material} attach="material"/>
     </mesh></group>
     <group ref={halo}>
-      {[[1.31,1.17,.37],[1.48,-1.13,-.42],[1.26,.67,1.26],[1.57,1.38,.06]].map(([r,x,z],i)=>
+      {[[1.38,1.13,.5],[1.58,-1.26,-.29],[1.25,.83,1.13],[1.65,1.47,.16]].map(([r,x,z],i)=>
         <group key={i} rotation={[0,0,z]}>
           <group rotation={[x,0,0]}>
             <mesh>
-              <torusGeometry args={[r,dark?.0045:.003,6,180]}/>
-              <meshBasicMaterial color={dark&&i%2===1?'#ffab48':accent} transparent opacity={dark?.86:.34}/>
+              <torusGeometry args={[r,.003,6,180]}/>
+              <meshBasicMaterial color={accent} transparent opacity={.36}/>
             </mesh>
             <mesh position={[r,0,0]}>
-              <sphereGeometry args={[i===1?.025:.018,12,10]}/>
-              <meshBasicMaterial color={dark&&i%2===1?'#ffb04f':accent}/>
+              <sphereGeometry args={[i===1?.029:.019,12,10]}/>
+              <meshBasicMaterial color={accent}/>
             </mesh>
           </group>
         </group>)}
@@ -88,7 +87,7 @@ function Engine({state,theme,audioAmplitude=0,activeAgents=[],still}:OrbProps & 
     </group>
     <points ref={particles}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[dots,3]}/></bufferGeometry>
-      <pointsMaterial color={accent} size={dark?.014:.012} transparent opacity={dark?.8:.59} depthWrite={false}/>
+      <pointsMaterial color={accent} size={.012} transparent opacity={.59} depthWrite={false}/>
     </points>
   </>
 }
@@ -116,21 +115,25 @@ export default function Orb(props:OrbProps) {
     media.addEventListener('change',change)
     return ()=>media.removeEventListener('change',change)
   },[])
-  const fallback=<div className="fallback" style={{transform:'scale('+(1+(props.audioAmplitude||0)*.1)+')'}}><div/><i/><i/></div>
-  return <button type="button" aria-label="Toggle voice capture" className="orb" data-state={props.state} onClick={props.onPress}>
+  const fallback=<div className="fallback" style={{transform:'scale('+(1+(still&&props.theme==='dark'?0:(props.audioAmplitude||0)*.1))+')'}}><div/><i/><i/></div>
+  return <button type="button" aria-label={props.onPress?'Toggle voice capture':'Rexy orb'} className="orb" data-state={props.state} onClick={props.onPress}>
     <svg className="dial" viewBox="0 0 400 400" aria-hidden="true">
       <circle cx="200" cy="200" r="181" fill="none" stroke="currentColor" opacity=".2" strokeWidth=".75"/>
       <circle cx="200" cy="200" r="164" fill="none" stroke="currentColor" strokeDasharray="1 6" opacity=".35"/>
       {Array.from({length:120},(_,i)=><path key={i} d={i%10?'M200 14v3':'M200 10v8'}
         transform={`rotate(${i*3} 200 200)`} stroke="currentColor" opacity={i%10?.3:.8}/>)}
-      <circle cx="200" cy="200" r="181" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="48 237" transform="rotate(-49 200 200)"/>
+      {[0,1,2,3].map(i=><g key={i} transform={`rotate(${i*90} 200 200)`} fill="none" stroke={i%2?'currentColor':'var(--accent2)'}>
+        <path d="M162 23 Q200 15 238 23" strokeWidth="1.5"/>
+        <circle cx="200" cy="19" r="2.4" fill="currentColor"/>
+        <path d="M131 45 Q158 33 190 31" strokeDasharray="2 3"/>
+      </g>)}
     </svg>
     <Boundary fallback={fallback}>
-      {lost?fallback:<Canvas camera={{position:[0,0,5],fov:41}} dpr={[1,1.6]} frameloop={still?'demand':'always'}
+      {lost?fallback:<Canvas camera={{position:[0,0,5],fov:40}} dpr={[1,1.6]} frameloop={still||props.theme==='dark'?'demand':'always'}
         gl={{antialias:true,alpha:true}} fallback={fallback} onCreated={({gl})=>{
           gl.domElement.addEventListener('webglcontextlost',()=>setLost(true),{once:true})
         }}>
-        <Engine {...props} still={still}/>
+        {props.theme==='dark'?<Molten {...props} still={still}/>:<Engine {...props} still={still}/>}
       </Canvas>}
     </Boundary>
     {props.state==='thinking' && <div className="code-rain" aria-hidden="true">

@@ -1,8 +1,11 @@
-export type Frame={level:number;audio:number;active:boolean;barge:boolean;pcm:Float32Array|null}
+import {usePreferences} from '../stores/preferences'
+export type Frame={seq:number;bargeMs:number;leading?:Float32Array[];level:number;audio:number;active:boolean;barge:boolean;pcm:Float32Array|null}
 
 export class Sound {
   private context?:AudioContext
   private meter?:AudioWorkletNode
+  private tone?:BiquadFilterNode
+  private settings={warmth:0,barge:true,sensitivity:50}
   private source?:MediaStreamAudioSourceNode
   private loading?:Promise<void>
   private request?:Promise<MediaStream>
@@ -13,7 +16,13 @@ export class Sound {
   get rate(){return this.context?.sampleRate||48000}
   get mic(){return !!this.source}
   get pending(){return this.nodes.size}
-  constructor(private frame:(frame:Frame)=>void,private ended:()=>void,private lost:()=>void){}
+  private seq=0
+  constructor(private frame:(frame:Frame)=>void,private ended:()=>void,private lost:()=>void,private warn:(kind:'suspended'|'audio_drop')=>void){}
+  configure(warmth:number,barge:boolean,sensitivity:number){
+    this.settings={warmth,barge,sensitivity}
+    this.meter?.port.postMessage(this.settings)
+    if(this.tone)this.tone.gain.setTargetAtTime(warmth*7,this.context!.currentTime,.03)
+  }
   async init(){
     const ctx=this.context??=new AudioContext({latencyHint:'interactive'})
     const resume=ctx.resume()
@@ -21,12 +30,24 @@ export class Sound {
       const meter=this.meter=new AudioWorkletNode(ctx,'rexy-meter',{
         numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'
       })
-      meter.port.onmessage=e=>this.frame(e.data)
-      meter.connect(ctx.destination)
+      meter.port.onmessage=e=>{
+        if(this.mic&&this.seq&&e.data.seq!==this.seq+1)this.warn('audio_drop')
+        this.seq=e.data.seq
+        this.frame(e.data)
+      }
+      ctx.onstatechange=()=>{if((this.mic||this.pending)&&ctx.state!=='running')this.warn('suspended')}
+      meter.onprocessorerror=()=>this.warn('audio_drop')
+      this.tone=ctx.createBiquadFilter()
+      this.tone.type='lowshelf'
+      this.tone.frequency.value=400
+      this.tone.gain.value=this.settings.warmth*7
+      meter.port.postMessage(this.settings)
+      meter.connect(this.tone).connect(ctx.destination)
     }))
     await resume
   }
   async open(){
+    if(usePreferences.getState().micOff)throw Error('Enable microphone in Permissions.')
     this.wanted=true
     await this.init()
     if(!this.wanted||this.source)return
@@ -37,8 +58,11 @@ export class Sound {
       const stream=await promise
       if(!this.wanted){stream.getTracks().forEach(t=>t.stop());return}
       if(!this.source){
+        window.dispatchEvent(new Event('rexy-microphone'))
         this.source=this.context!.createMediaStreamSource(stream)
-        stream.getAudioTracks()[0].onended=()=>{this.release();this.lost()}
+        const track=stream.getAudioTracks()[0]
+        track.onmute=()=>{if(this.source?.mediaStream===stream)this.warn('audio_drop')}
+        track.onended=()=>{if(this.source?.mediaStream===stream){this.release();this.lost()}}
         this.source.connect(this.meter!,0,0)
       }
     }finally{this.request=undefined}

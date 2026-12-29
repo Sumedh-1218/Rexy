@@ -16,11 +16,19 @@ for(const sampleRate of [44100,48000]){
     sound.process([[new Float32Array(128).fill(input)],[new Float32Array(128).fill(voice)]],[[out]])
     return out.some(x=>x!==0)
   }
+  // A delayed copy of local speech should never trigger the interrupt detector.
   const mode=data=>sound.port.onmessage({data})
   assert(!run(.2,0),'Mic must never feed back into output')
   mode('play')
   for(let i=0;i<100;i++)assert(run(.001,.3))
   assert.equal(barge,0)
+  const wave=new Float32Array(128)
+  for(let block=0;block<96;block++){
+    for(let i=0;i<128;i++)wave[i]=.21*Math.sin(.061*(block*128+i))
+    sound.process([[wave.map(x=>x*.55)],[wave]],[[new Float32Array(128)]])
+  }
+  assert.equal(barge,0,'Correlated playback echo caused barge-in')
+  for(let i=0;i<12;i++)run(.001,.3)
   let samples=0
   while(run(.1,.3)){
     samples+=128

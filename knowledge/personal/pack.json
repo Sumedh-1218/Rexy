@@ -1,0 +1,20 @@
+[
+  {
+    "title": "Schedule",
+    "tags": "appointment schedule meeting calendar dentist",
+    "text": "Check for overlapping appointments before booking. Rexy uses a 30-minute slot unless a duration is supplied.",
+    "url": ""
+  },
+  {
+    "title": "Tasks",
+    "tags": "remind reminder todo task",
+    "text": "Choose one action, a due date and a small first step.",
+    "url": ""
+  },
+  {
+    "title": "Travel",
+    "tags": "maps route weather travel",
+    "text": "Confirm live conditions before you leave. Mock results are for rehearsal only.",
+    "url": ""
+  }
+]

@@ -25,3 +25,16 @@ The supplied Master Build Specification v2, especially II.7, IV.2–3, V.4 and V
 - Model sources are [Systran Tiny](https://huggingface.co/Systran/faster-whisper-tiny), [Base](https://huggingface.co/Systran/faster-whisper-base), [Small](https://huggingface.co/Systran/faster-whisper-small), [Rhasspy Lessac](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium), [hexgrad Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) and [SWivid F5](https://huggingface.co/SWivid/F5-TTS). Only files in server/app/voice/models.py are fetched. That file fixes each revision and SHA-256. No example recordings are downloaded.
 - [Piper 1.3.0](https://pypi.org/project/piper-tts/1.3.0/) uses GPL licensing. Review the separate Lessac model card and training-data terms before redistribution. [Kokoro 0.9.4](https://pypi.org/project/kokoro/0.9.4/) uses local Misaki/eSpeak phonemization and Apache-2.0 model weights. [F5 1.1.15](https://pypi.org/project/f5-tts/1.1.15/) model weights are CC BY-NC 4.0. Do not assume commercial rights from a code license. Review all upstream notices before distributing any runtime or models.
 - The model workers are isolated from FastAPI. F5 and Kokoro use separate torch environments. No upstream web app, hosted inference API, third-party voice recording or unapproved vocoder checkpoint is needed.
+
+## Final release
+
+- [Ollama tags](https://docs.ollama.com/api/tags), [local chat](https://docs.ollama.com/api/chat) and [Gemma 3 catalog](https://ollama.com/library/gemma3) inform model discovery and compatible pull commands. Model sizes and hardware thresholds are recommendations. A saved model or installed environment preference takes priority.
+- [OpenRouter free router](https://openrouter.ai/openrouter/free), [Gemini](https://ai.google.dev/gemini-api/docs/api-key) and [Groq](https://console.groq.com/docs/quickstart) are optional. Quotas, model availability and free-tier eligibility depend on the account.
+- [Google API activation](https://developers.google.com/workspace/guides/enable-apis), [OAuth client setup](https://developers.google.com/workspace/guides/create-credentials) and [web OAuth](https://developers.google.com/identity/protocols/oauth2/web-server) cover the optional live provider.
+- [Web Speech](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition), [media devices](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices) and [notifications](https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API) document browser capabilities.
+- [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) and [Windows installers](https://v2.tauri.app/distribute/windows-installer/) cover the optional WebView2 shell.
+- Original Rexy client and server code. The decision layer and execution boundary were implemented independently. The test inbox, calendar and Pune weather are illustrative. Finance and Health use local data with source labels.
+
+## Device model history
+
+Rexy appends an entry when the local service state or selected model changes. This file ships without development machine records.

@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Reply",
+    "tags": "draft reply inbox email",
+    "text": "Thank the sender, acknowledge the request, then give a concrete next step.",
+    "url": ""
+  },
+  {
+    "title": "Follow-up",
+    "tags": "follow up status reminder",
+    "text": "Ask for an update and offer to supply missing details. Never assume that a message was sent.",
+    "url": ""
+  }
+]

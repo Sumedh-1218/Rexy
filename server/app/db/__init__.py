@@ -13,8 +13,10 @@ TABLES = {
 }
 
 
-def seed(conn):
+def seed(conn,only=None):
     for source, name in TABLES.items():
+        if only and source!=only:
+            continue
         table = sql.Identifier(name)
         if conn.execute(sql.SQL("SELECT 1 FROM {} LIMIT 1").format(table)).fetchone():
             continue
@@ -38,5 +40,14 @@ def postgres_ready(url):
             conn.execute("SELECT setval('users_id_seq', (SELECT MAX(id) FROM users))")
             seed(conn)
             conn.execute("INSERT INTO rexy_migrations VALUES ('0001')")
+        if not conn.execute("SELECT 1 FROM rexy_migrations WHERE version='0002'").fetchone():
+            conn.execute((ROOT / "migrations/0002_core.sql").read_text(encoding="utf8"))
+            conn.execute("INSERT INTO rexy_migrations VALUES ('0002')")
+        if not conn.execute("SELECT 1 FROM rexy_migrations WHERE version='0003_finance_seed'").fetchone():
+            seed(conn,only="finance")
+            conn.execute("INSERT INTO rexy_migrations VALUES ('0003_finance_seed')")
+        if not conn.execute("SELECT 1 FROM rexy_migrations WHERE version='0004_actions'").fetchone():
+            conn.execute((ROOT / "migrations/0004_actions.sql").read_text(encoding="utf8"))
+            conn.execute("INSERT INTO rexy_migrations VALUES ('0004_actions')")
         conn.execute("SELECT embedding::vector FROM episodes LIMIT 0")
         return True

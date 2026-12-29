@@ -1,0 +1,14 @@
+**
+!server/requirements.txt
+!server/run.py
+!server/app/**/*.py
+!server/app/**/*.sql
+!server/app/db/seed/*_sample.csv
+!knowledge/**/pack.json
+!.env.example
+**/__pycache__
+**/.venv
+**/.env
+**/*.key
+**/*.pem
+**/*.wav

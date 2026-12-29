@@ -1,0 +1,12 @@
+INSERT INTO users(id, display_name) VALUES (1, 'Sumedh Nikam') ON CONFLICT DO NOTHING;
+UPDATE users SET display_name='Sumedh Nikam' WHERE id=1 AND display_name IN ('Friend','');
+INSERT INTO settings(key,value_json) VALUES ('use_sensitive','false') ON CONFLICT DO NOTHING;
+ALTER TABLE episodes ADD COLUMN IF NOT EXISTS encoder TEXT;
+ALTER TABLE episodes ADD COLUMN IF NOT EXISTS topic TEXT;
+ALTER TABLE episodes ADD COLUMN IF NOT EXISTS fact_key TEXT;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS fact_key TEXT;
+ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS conversation_id INT REFERENCES conversations(id) ON DELETE CASCADE;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS trace_id INT REFERENCES agent_runs(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS rexy_messages_by_conversation ON messages(conversation_id,id);
+CREATE INDEX IF NOT EXISTS rexy_facts_by_key ON profile_facts(user_id,key);
+CREATE INDEX IF NOT EXISTS rexy_episodes_recent ON episodes(user_id,id DESC);

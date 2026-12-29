@@ -9,11 +9,16 @@ from pathlib import Path
 import re
 import struct
 import tempfile
+import subprocess
+from functools import lru_cache
 import textwrap
 import wave
 
 from fastapi import HTTPException, Request
 from .models import ROOT, installed, interpreter
+from . import loopback
+from ..metrics import mark
+from ..decide.model_decider import timeout_ms
 
 LOG = logging.getLogger("uvicorn.error")
 PREVIEW = "Hello, I am Rexy. I am here for you."
@@ -49,14 +54,49 @@ def validate(raw):
     return clean.getvalue()
 
 
+AUDIO = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".webm", ".opus", ".aiff", ".wma"}
+
+
+@lru_cache(maxsize=1)
+def normalized(path, stamp, size, decoder):
+    if size > 32 * 1024 * 1024:
+        return None, "Maximum source size is 32 MB."
+    raw = path.read_bytes()
+    if path.suffix.lower() == ".wav" and size <= LIMIT:
+        try:
+            return validate(raw), ""
+        except ValueError:
+            pass
+    if not decoder:
+        return None, "Install local Whisper for conversion or use a 16-bit mono 16–24 kHz WAV."
+    try:
+        result = subprocess.run([decoder, "-I", Path(__file__).with_name("worker.py"), "normalize"],
+                                input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                check=True, timeout=12, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return validate(result.stdout), "Converted locally · up to 30 seconds"
+    except (subprocess.SubprocessError, OSError, ValueError):
+        return None, "Cannot read this recording. Use at least 3 seconds of clear audio."
+
+
 def reference():
     try:
-        path = safe_path()
-        if path.is_file() and path.stat().st_size <= LIMIT:
-            return validate(path.read_bytes())
+        target = safe_path()
+        candidates = sorted((p for p in target.parent.iterdir()
+                             if p.suffix.lower() in AUDIO and not p.name.startswith(".")
+                             and p.is_file() and not p.is_symlink() and p.resolve() == p),
+                            key=lambda p: (p.name.lower() != "reference.wav", p.name.casefold()))
+        if candidates:
+            path = candidates[0]
+            if path != target:
+                return None, path.relative_to(ROOT).as_posix(), "Detected. Save an authorized reference.wav to enable cloning."
+            meta = path.stat()
+            exe = interpreter("tiny")
+            sample, note = normalized(path, meta.st_mtime_ns, meta.st_size, exe if stt() else None)
+            return sample, path.relative_to(ROOT).as_posix(), note
     except (OSError, ValueError, RuntimeError):
-        pass
-    return None
+        return None, None, "Check assets/voice and VOICE_SAMPLE_PATH."
+    normalized.cache_clear()
+    return None, None, "No local recording detected."
 
 
 def stt():
@@ -65,8 +105,15 @@ def stt():
 
 
 def status():
-    return {"stt": stt(), "providers": [p for p in PROVIDERS if installed(p)] + ["browser"],
-            "preferred": os.getenv("TTS_PROVIDER", "auto"), "reference": bool(reference()),
+    sample, path, note = reference()
+    mode=os.getenv("STT_MODE","auto")
+    settings=dict(input=mode if mode in ("browser","faster_whisper","whisper_local") else "auto",
+                  decider="fast_model" if os.getenv("DECIDER_MODE")=="fast_model" else "heuristic")
+    for key,var in [("barge","BARGE_IN"),("partials","PARTIAL_TRANSCRIPTS"),("streaming","TTS_STREAMING")]:
+        settings[key]=os.getenv("VOICE_"+var,"true").lower()=="true"
+    return {"defaults":settings,"decider_timeout_ms":timeout_ms(),"stt": stt(), "providers": [p for p in PROVIDERS if installed(p)] + ["browser"],
+            "preferred": os.getenv("TTS_PROVIDER", "auto"), "reference": bool(sample),
+            "referencePath": path, "referenceNote": note,
             "browserInput": os.getenv("LOCAL_ONLY", "").lower() != "true" and os.getenv("REXY_MODE") != "offline",
             "wake": os.getenv("WAKE_ENGINE") != "push_to_talk"}
 
@@ -143,10 +190,13 @@ def routes(app, origins):
 
     @app.get("/api/voice")
     async def capabilities():
-        return status()
+        return await asyncio.to_thread(status)
 
     @app.put("/api/voice/reference")
     async def upload(request: Request):
+        app.state.core.hub.check("files")
+        app.state.core.hub.check("files")
+        app.state.core.hub.used("files")
         raw = await body(request, LIMIT)
         try:
             clean = validate(raw)
@@ -164,18 +214,29 @@ def routes(app, origins):
             raise HTTPException(422, str(exc)) from None
         except OSError:
             raise HTTPException(409, "Cannot save reference.wav. Check folder permissions.") from None
-        return status()
+        return await asyncio.to_thread(status)
 
     @app.post("/api/voice/stt")
-    async def transcribe(request: Request, language: str = "en"):
+    async def transcribe(request: Request, language: str = "en",mode: str = "",partial: bool = False):
+        app.state.core.hub.check("microphone")
+        app.state.core.hub.used("microphone")
         pcm = await body(request, 32_000 * 21)
         if len(pcm) < 3200 or len(pcm) % 2 or language not in ("en", "hi", "mr"):
             raise HTTPException(422, "Expected mono 16 kHz PCM and a supported language")
+        engine=mode or os.getenv("STT_MODE","auto")
+        if engine not in ("auto","faster_whisper","whisper_local"):
+            raise HTTPException(422,"Use the browser for browser recognition.")
         name = stt()
+        if engine=="whisper_local":
+            try:
+                text=await asyncio.to_thread(loopback.transcribe,pcm,language,partial)
+                return {"text":text,"partial":partial,"final":not partial,"engine":"whisper_local"}
+            except Exception:
+                raise HTTPException(503,"Check the local Whisper listener and WHISPER_LOCAL_URL.") from None
         if name:
             try:
-                text = await worker(name).call(pcm=base64.b64encode(pcm).decode(), language=language)
-                return {"text": text}
+                result = await worker(name).call(pcm=base64.b64encode(pcm).decode(),language=language,details=True)
+                return {**result,"partial":partial,"final":not partial,"engine":"faster_whisper"}
             except Exception as exc:
                 LOG.warning("STT unavailable (%s)", type(exc).__name__)
         raise HTTPException(503, "Local STT unavailable. Run setup_voice.py or choose browser input.")
@@ -188,23 +249,22 @@ def sentences(text):
 
 async def reply(ws, text, options, preview):
     send = ws.send_json
-    await send({"type": "state", "orb": "thinking"})
-    if not preview:
-        for token in re.findall(r"\S+\s*", text):
-            await send({"type": "token", "text": token})
-            await asyncio.sleep(0)
-        await send({"type": "message", "final": True, "agent": "echo", "text": text,
-                    "cards": [], "citations": [], "trace_id": 0})
+    if preview:
+        await send({"type": "state", "orb": "thinking"})
     preferred = options.get("provider", "auto")
     if preferred == "auto":
         preferred = os.getenv("TTS_PROVIDER", "auto")
     raw_rate = options.get("rate", 1)
     rate = min(1.3, max(.75, raw_rate)) if isinstance(raw_rate, (int, float)) else 1
-    sample = reference() if preferred in ("auto", "f5tts") else None
+    sample = (await asyncio.to_thread(reference))[0] if preferred in ("auto", "f5tts") else None
     script = options.get("script")
     script = script.strip()[:600] if isinstance(script, str) else ""
     choices = list(PROVIDERS[PROVIDERS.index(preferred):] if preferred in PROVIDERS else PROVIDERS)
-    parts = list(sentences(text))
+    if options.get("muted") is True:
+        await send(dict(type="voice_end",browser=[],provider="muted"))
+        return
+    streaming=options.get("streaming",os.getenv("VOICE_TTS_STREAMING","true").lower()=="true") is not False
+    parts = list(sentences(text)) if streaming else [text]
     seq = 0
     for provider in choices:
         if provider != "browser" and not installed(provider):
@@ -217,6 +277,7 @@ async def reply(ws, text, options, preview):
                 ref = base64.b64encode(sample).decode()
                 if not script and stt():
                     script = await worker(stt()).call(reference=ref, language="en")
+                    options["script"] = script
                 if not script:
                     raise ValueError("Missing reference transcript")
                 extra = dict(reference=ref, script=script)
@@ -226,8 +287,9 @@ async def reply(ws, text, options, preview):
                 audio = None
             else:
                 audio = await worker(provider).call(text=parts[0], rate=rate, **extra)
+            mark("tts_first")
             notice = ("Using default voice · " if fallback else "Voice · ") + provider
-            await send({"type": "mode_changed", "mode": "local", "message": notice})
+            await send({"type": "voice_provider", "mode": "local", "message": notice})
             LOG.info("Voice output %s", provider)
             await send({"type": "state", "orb": "speaking"})
             if audio is not None:
@@ -242,3 +304,50 @@ async def reply(ws, text, options, preview):
         except (RuntimeError, OSError, ValueError, NotImplementedError) as exc:
             LOG.warning("%s synthesis failed (%s)", provider, type(exc).__name__)
             await send({"type": "error", "code": "provider_unavailable", "message": "Using default voice"})
+
+
+class SentenceStream:
+    """Consume only verified outgoing tokens. Keep one ordered, cancellable synthesizer."""
+    def __init__(self,ws,options):
+        self.ws,self.options=ws,dict(options)
+        self.queue=asyncio.Queue()
+        self.buf=self.provider=""
+        self.seq=0
+        self.task=asyncio.create_task(self.run())
+
+    def feed(self,token):
+        self.buf+=token
+        if re.search(r"[.!?।]\s+$",self.buf) and not re.fullmatch(r"\s*\d+\.\s*",self.buf):
+            self.queue.put_nowait(self.buf.strip())
+            self.buf=""
+
+    async def send_json(self,event):
+        kind=event["type"]
+        if kind=="voice_end":
+            for sentence in event["browser"]:
+                await self.ws.send_json(dict(type="voice_sentence",text=sentence))
+            self.provider=event["provider"]
+            self.options["provider"]=self.provider
+            return
+        if kind=="tts_chunk":
+            self.seq+=1
+            event["seq"]=self.seq
+        elif self.provider and kind=="state":
+            return
+        await self.ws.send_json(event)
+
+    async def run(self):
+        while (sentence:=await self.queue.get()) is not None:
+            await reply(self,sentence,self.options,False)
+        await self.ws.send_json(dict(type="voice_end",browser=[],provider=self.provider))
+
+    async def finish(self):
+        if self.buf.strip():
+            self.queue.put_nowait(self.buf.strip())
+        self.queue.put_nowait(None)
+        await self.task
+
+    async def close(self):
+        if not self.task.done():
+            self.task.cancel()
+        await asyncio.gather(self.task,return_exceptions=True)

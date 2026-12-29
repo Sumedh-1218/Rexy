@@ -74,18 +74,19 @@ def check(strict):
         require(read()["orb"] == "listening", "Listening state")
         send(type="voice_options", provider="browser", id=1)
         text = "Good morning, this is a test of the microphone."
-        send(type="user_message", mode="voice", text=text, conversation_id=1)
+        send(type="user_message", mode="voice", text=text)
         frames = []
         while True:
             event = read()
             if event["type"] == "voice_end":
-                require(event["browser"] == [text], "Browser output mismatch")
+                reply = "".join(x["text"] for x in frames if x["type"] == "token")
+                require(reply and event["browser"] == list(voice.sentences(reply)), "Browser output mismatch")
                 break
             frames.append(event)
-        require([x["orb"] for x in frames if x["type"] == "state"] == ["thinking", "speaking"], "Orb states")
-        require("".join(x["text"] for x in frames if x["type"] == "token") == text, "Token reconstruction")
-        require([x["text"] for x in frames if x["type"] == "message" and x["final"]] == [text], "Final echo")
-        print("PASS  Voice states, tokens, final Echo and browser fallback")
+        require([x["orb"] for x in frames if x["type"] == "state"] == ["routing", "thinking", "speaking"], "Orb states")
+        require(any(x["type"] == "routing" for x in frames), "Missing routing")
+        require([x["text"] for x in frames if x["type"] == "message" and x["final"]] == [reply], "Final reply")
+        print("PASS  Voice states, tokens, final reply and browser fallback")
         send(type="voice_options", provider="piper" if local else "browser", id=2)
         start = time.monotonic()
         send(type="voice_preview")

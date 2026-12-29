@@ -1,0 +1,38 @@
+[
+  {
+    "title": "Python data structures",
+    "tags": "python list lists comprehension",
+    "text": "Lists are mutable sequences. A comprehension builds a new list from an iterable using an expression and optional filters.",
+    "url": "https://docs.python.org/3/tutorial/datastructures.html"
+  },
+  {
+    "title": "React state",
+    "tags": "react state components",
+    "text": "A component can use state to retain data between renders. Calling a state setter schedules another render.",
+    "url": "https://react.dev/learn/state-a-components-memory"
+  },
+  {
+    "title": "FastAPI",
+    "tags": "fastapi api validation",
+    "text": "FastAPI uses Python type declarations to describe request data, perform validation and generate API documentation.",
+    "url": "https://fastapi.tiangolo.com/"
+  },
+  {
+    "title": "PostgreSQL and pgvector",
+    "tags": "postgres postgresql embeddings vector similarity pgvector",
+    "text": "pgvector stores vectors in PostgreSQL and supports exact and approximate nearest-neighbor queries.",
+    "url": "https://github.com/pgvector/pgvector"
+  },
+  {
+    "title": "Local inference",
+    "tags": "ollama models offline ai local",
+    "text": "Ollama exposes a local chat endpoint. A client can send a message history and a model name to request a response.",
+    "url": "https://docs.ollama.com/api/chat"
+  },
+  {
+    "title": "Rexy memory",
+    "tags": "rexy memory recall",
+    "text": "Rexy uses time-limited working context, searchable episodes and editable profile facts.",
+    "url": "https://github.com/pgvector/pgvector"
+  }
+]

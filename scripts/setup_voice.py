@@ -12,12 +12,7 @@ import venv
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
 from app.voice.models import MODELS, DATA, interpreter
 
-torch = ["torch==2.8.0", "transformers==4.56.2"]
-packages = {
-    "kokoro": [*torch, "kokoro==0.9.4", "misaki[en]==0.9.4"],
-    "f5tts": [*torch, "torchaudio==2.8.0", "f5-tts==1.1.15", "audioop-lts==0.2.2"],
-    "piper": ["piper-tts==1.3.0"],
-}
+LOCKS = {"kokoro":"kokoro", "f5tts":"clone", "piper":"speech"}
 
 
 def matches(file, expected):
@@ -31,8 +26,9 @@ def setup(name):
     exe = interpreter(name)
     if not exe.exists():
         venv.create(exe.parents[1], with_pip=True)
-    subprocess.run([exe, "-m", "pip", "--isolated", "install", "--index-url",
-                    "https://pypi.org/simple", *packages.get(name, ["faster-whisper==1.2.1"])], check=True)
+    lock = Path(__file__).resolve().parents[1]/"server"/("requirements-"+LOCKS.get(name,"speech")+".txt")
+    subprocess.run([exe,"-m","pip","--isolated","install","-r",lock],check=True)
+    subprocess.run([exe,"-m","pip","check"],check=True)
     repo, revision, files = MODELS[name]
     dest = DATA / name
     dest.mkdir(parents=True, exist_ok=True)

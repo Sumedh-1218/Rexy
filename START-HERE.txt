@@ -1,29 +1,5 @@
-REXY | Windows | Steps 0 through 3 | Python 3.13.14
-
-1. The voice update requires the working Windows 0-1 project in
-   D:\Sumedh\Rexy. Keep its files in place. Read docs\VOICE.md for the
-   recommended one-time Whisper and Piper setup before launching.
-
-2. Double-click Start-Rexy.cmd. Leave its window open.
-   This starts BOTH the server and browser. The first run downloads Python
-   and Node packages. It uses your installed Python 3.13 and Node.js LTS.
-   The page should open at http://127.0.0.1:1420/
-
-3. Click Full Chat and send Hello Rexy. Expect a matching echo.
-   The orb and chat echo work without Docker. A storage warning is expected
-   if the database containers are stopped. Open Settings to test voice.
-
-4. Allow the microphone, hold Space to talk, then release for spoken Echo.
-   Press Esc to cancel. Wake listening is optional in Settings.
-
-Optional storage
-   Start Docker Desktop. Once the engine is running, double-click
-   Start-Storage.cmd. Wait for both containers to be healthy. The server
-   reconnects automatically.
-
-Stop
-   Press Ctrl+C in the Rexy window. If you started the containers, run
-   docker compose stop from the project folder to stop those as well.
-
-Use Start-Server.cmd ONLY for the separate desktop workflow in README.md.
-There is no need to run it before Start-Rexy.cmd.
+REXY 1.0 | Windows | Steps 0-11 and Accuracy & Voice
+Start in D:\Sumedh\Rexy. Keep your existing .env and assets\voice\reference.wav.
+Open Start-Rexy.cmd and leave the window open. The UI is http://127.0.0.1:1420/.
+Use docs\CONFIGURATION.md for setup and optional services.
+Open Settings > Diagnostics > Run Self-Check for device and service checks.

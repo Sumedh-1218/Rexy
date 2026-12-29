@@ -3,6 +3,7 @@ import base64
 import contextlib
 import io
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -13,17 +14,48 @@ os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_T
                   DO_NOT_TRACK="1", WANDB_MODE="disabled", OMP_NUM_THREADS="4")
 
 
-def wav(pcm, rate):
+def wav_bytes(pcm, rate):
     if not pcm or len(pcm) > 4_000_000:
         raise ValueError("Invalid audio length")
     out = io.BytesIO()
     with wave.open(out, "wb") as f:
         f.setparams((1, 2, rate, 0, "NONE", ""))
         f.writeframes(pcm)
-    return base64.b64encode(out.getvalue()).decode("ascii")
+    return out.getvalue()
+
+
+def wav(pcm, rate):
+    return base64.b64encode(wav_bytes(pcm, rate)).decode("ascii")
+
+
+def decode(raw, rate):
+    """Decode up to 30 seconds of a local recording to mono PCM in memory."""
+    import av
+
+    if len(raw) > 32 * 1024 * 1024:
+        raise ValueError("Recording too large")
+    pcm = bytearray()
+    convert = av.AudioResampler(format="s16", layout="mono", rate=rate)
+    with av.open(io.BytesIO(raw), options={"protocol_whitelist": "pipe", "format_whitelist":
+                 "wav,mp3,flac,ogg,aac,mov,matroska,aiff,asf"}) as source:
+        for frame in source.decode(audio=0):
+            for block in convert.resample(frame):
+                pcm.extend(bytes(block.planes[0])[:block.samples * 2])
+            if len(pcm) >= rate * 60:
+                break
+        for block in convert.resample(None):
+            pcm.extend(bytes(block.planes[0])[:block.samples * 2])
+    return bytes(pcm[:rate * 60])
 
 
 def load(name):
+    if name in ("piper", "tiny", "base", "small"):
+        try:
+            import onnxruntime as ort
+        except ImportError:
+            pass
+        else:
+            ort.disable_telemetry_events()
     import numpy as np
     folder = ROOT / "data" / name
     if name in ("base", "tiny", "small"):
@@ -32,14 +64,18 @@ def load(name):
                              cpu_threads=4, local_files_only=True)
 
         def transcribe(q):
-            if "reference" in q:
-                samples = io.BytesIO(base64.b64decode(q["reference"]))
-            else:
-                samples = np.frombuffer(base64.b64decode(q["pcm"]), dtype="<i2").astype("float32") / 32768
+            # Both microphone and reference audio enter Whisper as 16 kHz samples.
+            pcm = decode(base64.b64decode(q["reference"]), 16000) if "reference" in q else base64.b64decode(q["pcm"])
+            samples = np.frombuffer(pcm, dtype="<i2").astype("float32") / 32768
             segments, _ = model.transcribe(samples, language=q["language"], beam_size=1,
                                            condition_on_previous_text=False, without_timestamps=True,
                                            hotwords="Rexy", temperature=0)
-            return "".join(s.text for s in segments if s.no_speech_prob < .85).strip()[:1000]
+            kept=[s for s in segments if s.no_speech_prob < .85]
+            text="".join(s.text for s in kept).strip()[:1000]
+            if q.get("details"):
+                scores=[math.exp(min(0.,s.avg_logprob))*(1.-s.no_speech_prob) for s in kept]
+                return dict(text=text,confidence=round(sum(scores)/len(scores),3) if scores else None)
+            return text
         return transcribe
 
     if name == "piper":
@@ -106,6 +142,10 @@ def load(name):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "normalize":
+        source = sys.stdin.buffer.read(32 * 1024 * 1024 + 1)
+        sys.stdout.buffer.write(wav_bytes(decode(source, 24000), 24000))
+        raise SystemExit
     engine = None
     for line in sys.stdin.buffer:
         try:

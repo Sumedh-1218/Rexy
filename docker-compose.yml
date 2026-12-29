@@ -1,16 +1,48 @@
-version: "3.9"
+x-storage: &storage
+  POSTGRES_USER: "${POSTGRES_USER:?Configure storage using scripts/storage_env.py}"
+  POSTGRES_DB: "${POSTGRES_DB:?Configure storage using scripts/storage_env.py}"
+  POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Configure storage using scripts/storage_env.py}"
+
 services:
+  app:
+    profiles: [api]
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    network_mode: host
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - rexy_home:/home/rexy
+      - rexy_logs:/opt/rexy/logs
+    environment:
+      <<: *storage
+      LOCAL_ONLY: ${LOCAL_ONLY:-false}
+      AGENT_LOOP_MODE: ${AGENT_LOOP_MODE:-llm_tools}
+      REXY_MODE: ${REXY_MODE:-auto}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://127.0.0.1:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      SEARXNG_URL: ${SEARXNG_URL:-}
+      REXY_PUBLIC_TOOLS: ${REXY_PUBLIC_TOOLS:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   postgres:
     image: pgvector/pgvector:pg16
-    environment:
-      POSTGRES_USER: rexy
-      POSTGRES_PASSWORD: rexy
-      POSTGRES_DB: rexy
+    environment: *storage
     ports: ["127.0.0.1:5432:5432"]
     volumes:
       - rexy_pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rexy"]
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$POSTGRES_PASSWORD" psql -w -h 127.0.0.1 -U "$$POSTGRES_USER"
+          -d "$$POSTGRES_DB" -Atqc 'SELECT 1' >/dev/null
       interval: 5s
       timeout: 3s
       retries: 10
@@ -25,4 +57,6 @@ services:
       retries: 10
 
 volumes:
+  rexy_home:
+  rexy_logs:
   rexy_pg:

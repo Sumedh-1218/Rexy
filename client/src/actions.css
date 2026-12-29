@@ -1,0 +1,53 @@
+.float .panel:has(.audit-list)::before{content:'Action history'}
+.reviewing .specialist *{animation-play-state:paused!important}
+.reviewing .core::after{content:"";position:absolute;inset:20%;border-radius:50%;border:2px solid #ffb23f;box-shadow:0 0 32px #ffa53380,inset 0 0 20px #ffbb4040;pointer-events:none}
+.pop.gate{width:min(540px,94vw);border-color:#efaa474d;background:var(--bg-2);padding:0;box-shadow:0 12px 60px #08072447,0 0 0 4px #eb9a211c}
+.gate::backdrop{background:#0d0c204d;backdrop-filter:blur(3px)}
+.gate[open]{display:flex;flex-direction:column}
+.gate-head,.gate-buttons,.gate-head small,.gate-buttons button,.review-clock,.review-clock span,.access h3,.access-row,.audit-list summary{display:flex;align-items:center;gap:8px}
+.gate-head{padding:20px;gap:14px;background:linear-gradient(140deg,#ffaf3224,transparent)}
+.review-clock,.review-clock span{border-radius:50%;width:55px;height:55px;flex:none;justify-content:center}
+.review-clock span{width:49px;height:49px;background:var(--bg-2);font:500 14px var(--mono)}
+.gate-head h2{font-size:20px;font-weight:600;letter-spacing:-.04em;margin-top:3px}
+.gate-head strong,.audit-list b,.access-row b{font:500 11px var(--mono);padding:5px 9px;border-radius:20px;white-space:nowrap;background:var(--wash);color:var(--accent);margin-left:auto}
+.gate-head .real,.audit-list [data-status=pending]{color:#a34a00;background:#fff0d9}
+.gate-head small,.gate-foot p,.gate-fields strong,.access-row small,.audit-list small{font-weight:400;font-size:12px;color:var(--text-2)}
+.gate-fields{overflow:auto;padding:5px 22px 12px;display:grid;gap:0;font-size:14px;overscroll-behavior:contain}
+.gate-fields label{padding:12px 0;display:grid;gap:6px;border-top:1px solid var(--edge);min-width:0}
+.gate-fields span{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;unicode-bidi:plaintext}
+.gate-fields textarea{height:auto;resize:vertical;min-height:112px}
+.gate-foot{padding:16px 20px 20px;border-top:1px solid var(--edge)}
+.gate [role=alert],.gate .revision{color:var(--accent);font-size:13px;padding:5px 0}
+.gate-buttons{justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.gate-buttons button,.access-row button{padding:10px 14px;border:1px solid var(--edge);border-radius:12px;font-size:13px;background:var(--control);font-weight:500}
+.gate-buttons button:first-child{margin-right:auto}
+.gate-buttons button:hover,.access-row button:hover{border-color:var(--accent)}
+.gate-buttons .grant{background:var(--accent);color:var(--bg-2)}
+.gate button:disabled,.access button:disabled{opacity:.48}
+.preferences nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.access{min-width:0;display:grid;gap:10px}
+.access h3:not(:first-child){margin-top:12px}
+.access h3 svg{width:16px}
+.access-row{flex-wrap:wrap;padding:8px 0;font-size:13px;border-bottom:1px solid var(--edge)}
+.access-row small,.audit-list small{display:block;margin-top:4px;font-size:11px}
+.access-row button{padding:6px 9px;font-size:12px}
+.access-row b.linked,.audit-list [data-status=approved]{background:#20c3901c;color:#067552}
+[data-theme=dark] :is(.access-row b.linked,.audit-list [data-status=approved]){color:#56ebc4}
+.audit-list summary{cursor:pointer;justify-content:space-between;padding:12px 0;font-size:13px;text-transform:capitalize}
+.audit-list details{border-bottom:1px solid var(--edge)}
+.audit-list code{font:11px var(--mono);display:block;overflow-wrap:anywhere;padding-bottom:10px}
+.audit-list [data-status=failed],.audit-list [data-status=rejected],.audit-list [data-status=unknown]{color:#b03249;background:#ffe6ed}
+.capture canvas{max-height:38vh;max-width:100%;margin:auto;touch-action:none;cursor:crosshair;width:auto;height:auto}
+.capture canvas[hidden],.capture .csv-button input{display:none}
+.capture .csv-button{display:flex;align-items:center;gap:6px}
+.capture .action-row,.findings .action-row{flex-wrap:wrap}
+.screen-shot i b{position:absolute;left:0;top:0;padding:1px 4px;background:#00e5ff;color:#061526;font:600 11px var(--mono)}
+.findings ul{list-style:disc;padding-left:18px;line-height:1.6}
+.findings .screen-shot i{background:#00e5ff17;box-shadow:0 0 0 1px #01404a,0 0 8px #00e5ff}
+.kind-task .findings{padding:9px;font-size:12px}
+@media(max-width:520px){
+  .foot{padding-inline:10px;gap:6px}.foot time,.foot .date{display:none}
+  .gate-head{gap:8px;padding:14px}.gate-head h2{font-size:17px}.gate-head small{font-size:11px}
+  .gate-buttons button{padding:8px;font-size:12px}.gate-foot{padding:14px}
+  .preferences nav{grid-template-columns:repeat(3,1fr)}
+}

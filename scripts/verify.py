@@ -84,7 +84,7 @@ def verify(allow_degraded):
     print("PASS  GET /health (ok)" if ready else "WARN  GET /health (degraded)")
     providers = get("/health/providers")
     require(all(isinstance(providers.get(key), list) for key in ["online", "offline"])
-            and providers.get("active") in {"local", "online"}, "Invalid providers summary")
+            and providers.get("active") in {"local", "online", "offline"}, "Invalid providers summary")
     print("PASS  GET /health/providers")
     stores = providers.get("services", {})
     ready = ready and all(stores.get(k) == "ok" for k in ("postgres", "redis"))

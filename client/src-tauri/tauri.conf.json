@@ -1,6 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Rexy", "version": "0.1.0", "identifier": "app.rexy.desktop",
+  "productName": "Rexy",
+  "version": "1.0.0",
+  "identifier": "app.rexy.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -8,13 +10,30 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{
-      "label": "main", "title": "Rexy", "width": 1440, "height": 900,
-      "minWidth": 1024, "minHeight": 680, "resizable": true, "center": true
-    }],
+    "windows": [
+      {
+        "label": "main",
+        "title": "Rexy",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 680,
+        "minHeight": 520,
+        "resizable": true,
+        "center": true
+      }
+    ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8765 ws://127.0.0.1:8765"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8765 ws://127.0.0.1:8765; worker-src 'self' blob:; media-src 'self' blob: data:"
     }
   },
-  "bundle": {"active": false, "icon": ["icons/icon.png", "icons/icon.ico"]}
+  "bundle": {
+    "active": true,
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "targets": [
+      "nsis"
+    ]
+  }
 }

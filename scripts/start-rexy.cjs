@@ -22,7 +22,9 @@ function run(program,args,cwd=root){
 }
 function checkFiles(){
   const needed=['.env.example','client/index.html','client/package.json','client/package-lock.json',
-    'server/run.py','server/requirements.txt','server/app/main.py']
+    'server/run.py','server/requirements.txt','server/app/main.py','server/app/models/offline.py',
+    'client/src/components/Molten.tsx','client/src/pages/Offline.tsx','server/app/release.py',
+    'client/src/pages/Onboarding.tsx','client/src/pages/Diagnostics.tsx','client/src/pages/Briefing.tsx']
   const missing=needed.filter(f=>!fs.existsSync(project(f)))
   if(missing.length)throw Error('Extract the entire ZIP into the same folder. Missing '+missing.join(', '))
 }
@@ -112,7 +114,7 @@ function start(program,args,cwd){
 process.on('SIGINT',()=>stop())
 process.on('SIGTERM',()=>stop())
 async function main(){
-  console.log('Rexy | Steps 0 through 3\nProject folder: '+root)
+  console.log('Rexy | 1.0 | Steps 0 through 11\nProject folder: '+root)
   checkFiles()
   if(!['all','server','browser'].includes(mode))throw Error('Use Start-Rexy.cmd.')
   const backend=mode!=='browser', frontend=mode!=='server'
@@ -124,13 +126,14 @@ async function main(){
   if(backend){
     start(python,[project('server','run.py')],root)
     let ready=false
-    for(let i=0;i<60&&!stopping;i++){
+    const attempts=fs.existsSync(project('data','embeddinggemma-300m'))?360:60
+    for(let i=0;i<attempts&&!stopping;i++){
       try{
         const res=await fetch('http://127.0.0.1:8765/health',{signal:AbortSignal.timeout(1000)})
         const health=await res.json()
         if(res.ok&&['ok','degraded'].includes(health.status)){
           ready=true
-          console.log(health.status==='ok'?'Storage ready.':'Storage is starting or unavailable. The orb and chat echo work without Docker.')
+          console.log(health.status==='ok'?'Storage ready.':'Storage is starting or unavailable. Chat still works. Check the Memory tab for storage status.')
           break
         }
       }catch{/* Wait for Uvicorn to bind the loopback address. */}

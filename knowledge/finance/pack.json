@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Cash flow",
+    "tags": "cashflow cash flow control inflows outflows",
+    "text": "Cash flow is money coming in minus money going out during a specific period.",
+    "url": "https://www.consumerfinance.gov/consumer-tools/saving-money/an-essential-guide-to-building-an-emergency-fund/"
+  },
+  {
+    "title": "Budgeting",
+    "tags": "budget budgeting expenses spending budget plan",
+    "text": "Build a spending plan by listing due dates, essentials and a flexible allowance. Compare your plan with actual spending weekly.",
+    "url": ""
+  },
+  {
+    "title": "Saving",
+    "tags": "save saving savings fund emergency",
+    "text": "Pick one emergency expense to prepare for. Divide its cost by the pay periods left and review how much you can set aside after essentials.",
+    "url": ""
+  },
+  {
+    "title": "Investing basics",
+    "tags": "stock stocks investing investments invest risk trading",
+    "text": "Diversification spreads exposure across investments. Losses are still possible. Compare risk, time horizon and costs. Verify individual choices with a professional.",
+    "url": "https://www.investor.gov/introduction-investing/investing-basics/glossary/diversification"
+  },
+  {
+    "title": "Tax basics",
+    "tags": "tax taxes taxable taxation deductions",
+    "text": "Organize annual income records, tax withheld and supporting documents by financial year. Verify current rules and eligibility with a tax professional.",
+    "url": "https://www.incometax.gov.in/iec/foportal/"
+  }
+]

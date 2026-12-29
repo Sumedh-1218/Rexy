@@ -1,0 +1,20 @@
+[
+  {
+    "title": "Wellness log",
+    "tags": "sleep steps fitness workout activity",
+    "text": "Compare entries across several days. A single record cannot establish a health trend.",
+    "url": ""
+  },
+  {
+    "title": "Food log",
+    "tags": "food meal nutrition calories protein",
+    "text": "Record the serving size and preparation method. Check the package for the quantities you actually ate.",
+    "url": ""
+  },
+  {
+    "title": "Urgent symptoms",
+    "tags": "chest breath unconscious",
+    "text": "Seek immediate emergency help for potentially serious symptoms.",
+    "url": "https://www.nhs.uk/symptoms/chest-pain/"
+  }
+]

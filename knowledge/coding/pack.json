@@ -1,0 +1,20 @@
+[
+  {
+    "title": "Python lists",
+    "tags": "list python comprehension squares",
+    "text": "A list comprehension maps one expression over a sequence.",
+    "url": "https://docs.python.org/3/tutorial/datastructures.html"
+  },
+  {
+    "title": "Debugging",
+    "tags": "error traceback debug",
+    "text": "Start at the last line of the traceback and isolate the smallest input that reproduces the problem.",
+    "url": "https://docs.python.org/3/tutorial/errors.html"
+  },
+  {
+    "title": "Functions",
+    "tags": "function sum add javascript",
+    "text": "Make one small function, then check an ordinary input and an empty input.",
+    "url": ""
+  }
+]
