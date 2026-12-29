@@ -38,3 +38,7 @@ The supplied Master Build Specification v2, especially II.7, IV.2–3, V.4 and V
 ## Device model history
 
 Rexy appends an entry when the local service state or selected model changes. This file ships without development machine records.
+
+- Step 10 | Ollama running | RAM 15.7 GiB | VRAM 8.0 GiB | Recommended gemma3:4b | Selected local templates | https://ollama.com/library
+
+- Step 10 | Ollama running | RAM 15.7 GiB | VRAM 8.0 GiB | Recommended gemma3:4b | Selected gemma3:4b | https://ollama.com/library
